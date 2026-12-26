@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+jobs:
+  app:
+    if: github.event.deleted == false
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker-image.yml
+
+  docs:
+    if: github.event.deleted == false
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docs-docker-image.yml
+
+  pages:
+    if: github.event.deleted == false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/github-pages.yml
+
+  merge-release:
+    needs: [app, docs, pages]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Merge published tag into release
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c release origin/release
+          git merge --no-edit "$GITHUB_SHA"
+          git push origin HEAD:refs/heads/release

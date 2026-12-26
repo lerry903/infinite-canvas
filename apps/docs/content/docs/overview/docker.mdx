@@ -11,8 +11,10 @@ Docker 镜像只包含纯 Web 版：nginx 托管静态页面，数据保存在�
 
 ## 使用发布镜像
 
+推送 `v*` 标签后，主应用镜像、文档站镜像和 GitHub Pages 均发布成功，工作流才会把该标签对应的提交合并到 `release` 分支。手动运行单项发布不会更新该分支。
+
 ```bash
-git clone git@github.com:lerry903/infinite-canvas.git
+git clone --branch release git@github.com:lerry903/infinite-canvas.git
 cd infinite-canvas
 docker compose up -d
 ```

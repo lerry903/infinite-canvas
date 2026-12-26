@@ -1,8 +1,7 @@
 name: Docs Docker image
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
