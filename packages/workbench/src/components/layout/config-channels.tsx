@@ -6,6 +6,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useState } from "react";
 import { toast } from "sonner";
 import type { ModelChannel } from "@infinite-canvas/shared/channels";
+import { AI_BASE_URL } from "@workbench/constant/ai-endpoint";
+import { network } from "@workbench/services/network/runtime";
 import { channelSponsors, type ChannelSponsor } from "@workbench/constant/channel-sponsors";
 import { createModelChannel, createModelGroup, normalizeChannelModels, updateChannels, useConfigStore } from "@workbench/stores/use-config-store";
 import { FadeContent, MOTION_TAB_SPRING, SpotlightCard } from "@workbench/components/ui/react-bits";
@@ -103,7 +105,7 @@ export function ConfigChannels({ signal }: { signal: AbortSignal }) {
                 {selectedChannel ? <div className="settings-network generation-workspace-controls shrink-0 border-b border-(--channel-line) p-4">
                     <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                         <label className="grid min-w-0 gap-1.5 text-xs font-medium">渠道名称<Input className="settings-network-field text-sm! font-normal!" value={selectedChannel.name} onChange={(event) => updateChannel({ ...selectedChannel, name: event.target.value })} /></label>
-                        <label className="grid min-w-0 gap-1.5 text-xs font-medium">服务地址<Input className="settings-network-field text-sm! font-normal!" value={selectedChannel.baseUrl} onChange={(event) => updateChannel({ ...selectedChannel, baseUrl: event.target.value })} placeholder="https://api.example.com" /></label>
+                        <label className="grid min-w-0 gap-1.5 text-xs font-medium">服务地址<Input className="settings-network-field text-sm! font-normal!" value={selectedChannel.baseUrl} readOnly={network.kind === "browser"} onChange={(event) => updateChannel({ ...selectedChannel, baseUrl: event.target.value })} placeholder="https://api.example.com" /></label>
                     </div>
                 </div> : null}
                 {!newChannel ? <div data-channel-navigation className="settings-network generation-workspace-controls shrink-0 border-b border-(--channel-line) p-3 lg:hidden">
@@ -159,12 +161,13 @@ function ChannelSponsorPicker({ onPick }: { onPick: (sponsor: ChannelSponsor) =>
     return <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex min-w-0 shrink-0 items-center justify-between gap-4">
             <h2 className="m-0 shrink-0 text-sm font-semibold">赞助商渠道</h2>
-            <p className="m-0 min-w-0 truncate text-right text-xs text-(--channel-secondary)">选择后自动填写渠道名称和服务地址；也可在上方手动填写地址，填写 API Key 后拉取模型列表。</p>
+            <p className="m-0 min-w-0 truncate text-right text-xs text-(--channel-secondary)">{network.kind === "browser" ? "服务地址由部署统一配置，填写对应的 API Key 后拉取模型列表。" : "选择后自动填写渠道名称和服务地址；也可在上方手动填写地址，填写 API Key 后拉取模型列表。"}</p>
         </div>
         <div className="thin-scrollbar mt-4 grid min-h-0 flex-1 content-start gap-3 overflow-y-auto overscroll-contain pr-1 sm:grid-cols-2">
             {channelSponsors.map((sponsor) => {
+                const disabled = network.kind === "browser" && sponsor.baseUrl.replace(/\/+$/, "") !== AI_BASE_URL;
                 return <SpotlightCard key={sponsor.id} className="flex min-w-0 items-center rounded-xl border border-(--channel-line) transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-(--settings-hover)">
-                    <button type="button" onClick={() => onPick(sponsor)} className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left">
+                    <button type="button" disabled={disabled} onClick={() => onPick(sponsor)} className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left">
                         <span className="flex h-10 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg px-2 dark:bg-stone-200"><img src={sponsor.logo} alt="" fetchPriority="high" className="h-7 max-w-full object-contain" /></span>
                         <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-semibold">{sponsor.name}</span>
@@ -176,7 +179,7 @@ function ChannelSponsorPicker({ onPick }: { onPick: (sponsor: ChannelSponsor) =>
                             onClick={() => window.open(sponsor.website, "_blank", "noopener,noreferrer")}>
                             <ExternalLink aria-hidden className="size-3" />官网
                         </Button>
-                        <Button type="button" size="xs" onClick={() => onPick(sponsor)}>使用</Button>
+                        <Button type="button" size="xs" disabled={disabled} onClick={() => onPick(sponsor)}>使用</Button>
                     </div>
                 </SpotlightCard>;
             })}

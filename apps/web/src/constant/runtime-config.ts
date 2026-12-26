@@ -2,8 +2,8 @@
 // Priority: window.__RUNTIME_CONFIG__ (injected by the container entrypoint) > build-time VITE_ variables > defaults.
 // This supports both configuring the same image with docker run -e and injecting values during custom builds.
 //
-// Each analytics provider has its own variable; configured providers are enabled independently and all are disabled by default.
-// Only GA4 and Baidu are supported. Both accept IDs only, and script URLs are assembled in code without arbitrary scripts or inline JavaScript.
+// The AI endpoint is fixed by deployment configuration, while analytics providers remain independently optional.
+// Analytics accepts IDs only, and script URLs are assembled in code without arbitrary scripts or inline JavaScript.
 
 import type { RuntimeConfig } from "@infinite-canvas/shared/runtime";
 

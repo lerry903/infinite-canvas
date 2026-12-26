@@ -1,4 +1,4 @@
-import { Bot, CircleAlert, Download, HardDrive, MessageSquareText, Network, Palette, Pencil, Puzzle, Server, Settings2, SlidersHorizontal, Upload, X } from "lucide-react";
+import { Bot, CircleAlert, Download, HardDrive, MessageSquareText, Palette, Pencil, Puzzle, Server, Settings2, SlidersHorizontal, Upload, X } from "lucide-react";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { Dialog, Tabs } from "radix-ui";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -18,7 +18,6 @@ import { listCallScripts, useCallScriptStore } from "@workbench/stores/use-call-
 import { ConfigAppearance } from "./config-appearance";
 import { ConfigChannels } from "./config-channels";
 import { ConfigExternalAgent } from "./config-external-agent";
-import { ConfigLocalProxy } from "./config-local-proxy";
 import { ConfigLocalStorage } from "./config-local-storage";
 import { ConfigObjectStorage } from "./config-object-storage";
 import { ConfigPlugins } from "./config-plugins";
@@ -26,18 +25,17 @@ import { ConfigPreferences } from "./config-preferences";
 import { ConfigPromptSources } from "./config-prompt-sources";
 import styles from "./app-config-modal.module.css";
 
-type SettingsTab = { id: string; title: string; icon: ReactNode; page?: boolean; hidden?: boolean; Content: (props: { signal: AbortSignal }) => ReactNode };
+type SettingsTab = { id: string; title: string; icon: ReactNode; page?: boolean; Content: (props: { signal: AbortSignal }) => ReactNode };
 const allTabs: SettingsTab[] = [
     { id: "builtin:channels", title: "渠道", icon: <SlidersHorizontal className="size-[18px]" />, page: true, Content: ConfigChannels },
     { id: "builtin:external-agent", title: "Agent配置", icon: <Bot className="size-[18px]" />, Content: ConfigExternalAgent },
     { id: "builtin:plugins", title: "插件", icon: <Puzzle className="size-[18px]" />, page: true, Content: ConfigPlugins },
     { id: "builtin:appearance", title: "外观", icon: <Palette className="size-[18px]" />, Content: ConfigAppearance },
-    { id: "builtin:local-proxy", title: "本地代理", icon: <Network className="size-[18px]" />, hidden: network.kind !== "browser", Content: ConfigLocalProxy },
     { id: "builtin:object-storage", title: "对象存储", icon: <Server className="size-[18px]" />, Content: ConfigObjectStorage },
     { id: "builtin:preferences", title: "偏好设置", icon: <Settings2 className="size-[18px]" />, Content: ConfigPreferences },
     { id: "builtin:prompt-sources", title: "提示词来源", icon: <MessageSquareText className="size-[18px]" />, Content: ConfigPromptSources },
     { id: "builtin:local-storage", title: "本地存储", icon: <HardDrive className="size-[18px]" />, Content: ConfigLocalStorage },
-].filter((tab) => !tab.hidden);
+];
 
 function AppConfigPanel() {
     const configInputRef = useRef<HTMLInputElement>(null);
@@ -118,7 +116,7 @@ function AppConfigPanel() {
             </LayoutGroup>
             <div className="mt-4 shrink-0 border-t border-(--channel-line) pt-3">
                 <div className="grid grid-cols-2 sm:gap-1">
-                    <Button type="button" variant="ghost" className="h-9 min-w-0 px-1 sm:px-2" title="导入配置" aria-label="导入配置" onClick={() => configInputRef.current?.click()}><Upload aria-hidden className="size-4" /><span className="hidden sm:inline">导入</span></Button>
+                    <Button type="button" variant="ghost" className="h-9 min-w-0 px-1 sm:px-2" title="导入配置" aria-label="导入配置" disabled={network.kind === "browser"} onClick={() => configInputRef.current?.click()}><Upload aria-hidden className="size-4" /><span className="hidden sm:inline">导入</span></Button>
                     <Button type="button" variant="ghost" className="h-9 min-w-0 px-1 sm:px-2" title="导出配置" aria-label="导出配置" onClick={() => {
                         void exportAppConfig().catch(() => { if (view && !view.scope.signal.aborted) toast.error("配置导出失败，请重试", workbenchMessageOptions.error); });
                     }}><Download aria-hidden className="size-4" /><span className="hidden sm:inline">导出</span></Button>
@@ -136,7 +134,7 @@ function AppConfigPanel() {
                 {content}
             </FadeContent>}
         </Tabs.Content>
-        <input ref={configInputRef} type="file" accept="application/json,.json" className="hidden" onChange={(event) => {
+        <input ref={configInputRef} disabled={network.kind === "browser"} type="file" accept="application/json,.json" className="hidden" onChange={(event) => {
             const file = event.currentTarget.files?.[0];
             event.currentTarget.value = "";
             if (file) void loadConfigFile(file);

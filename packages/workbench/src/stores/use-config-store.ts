@@ -6,6 +6,8 @@ import { nanoid } from "nanoid";
 import { toast } from "sonner";
 
 import { createSettingsWriter } from "@workbench/utils/settings-writer";
+import { AI_BASE_URL } from "@workbench/constant/ai-endpoint";
+import { network } from "@workbench/services/network/runtime";
 import { channels } from "@workbench/services/channels/runtime";
 import { defaultCallScriptId } from "@workbench/lib/model-utils";
 import { defaultGenerationOptions, normalizeGenerationOptions, type GenerationOptions } from "@workbench/lib/generation-options";
@@ -215,7 +217,7 @@ export function createModelGroup({ id = nanoid(), name = "新分组", apiKey = "
 }
 
 export function createModelChannel({ id = nanoid(), name = "新渠道", baseUrl = "", groups = [] }: Partial<ModelChannel> = {}): ModelChannel {
-    return { id, name, baseUrl, groups: groups.map(createModelGroup) };
+    return { id, name, baseUrl: network?.kind === "browser" ? AI_BASE_URL : baseUrl, groups: groups.map(createModelGroup) };
 }
 
 export function encodeGroupModel(groupId: string, model: string) {
@@ -259,7 +261,7 @@ export function resolveModelRequestConfig(config: AiConfig, value: string, reque
     return {
         groupId: group.id,
         model: model!.name,
-        baseUrl: channel.baseUrl,
+        baseUrl: network?.kind === "browser" ? AI_BASE_URL : channel.baseUrl,
         apiKey: group.apiKey,
         systemPrompt: config.systemPrompt,
         reasoningEffort: config.reasoningEffort,
@@ -302,6 +304,10 @@ async function importChannelFromUrl() {
     ["baseUrl", "baseurl", "apiKey", "apikey"].forEach((key) => params.delete(key));
     history.replaceState(null, "", `${location.pathname}${params.size ? `?${params}` : ""}${location.hash}`);
     if (apiKey) toast.warning("温馨提示：您的密钥出现在了网页地址中，建议使用完后轮换密钥，避免泄漏。", { ...workbenchMessageOptions.warning, duration: 15000 });
+    if (network?.kind === "browser" && baseUrl !== AI_BASE_URL) {
+        toast.error("链接中的服务地址与当前部署不一致，未导入渠道。", workbenchMessageOptions.error);
+        return;
+    }
     const current = useConfigStore.getState().config.channels;
     const existing = current.find((item) => item.baseUrl.replace(/\/+$/, "") === baseUrl);
     const sameKey = existing?.groups.find((item) => item.apiKey === apiKey);
