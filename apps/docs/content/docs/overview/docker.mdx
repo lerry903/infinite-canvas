@@ -31,6 +31,8 @@ http://localhost:3000
 docker compose -f docker-compose.local.yml up -d --build
 ```
 
+本地构建后访问 `http://localhost:3100`（宿主机 3100 映射到容器 3000）。
+
 ## 文档站镜像
 
 文档站位于 `apps/docs/` 目录，按 Next.js standalone 应用单独构建，不打进主应用镜像。
@@ -52,6 +54,15 @@ docker compose -f docker-compose.local.yml up -d --build
 ## 数据说明
 
 主应用镜像只托管静态页面。画布、素材、生成记录和 API Key 保存在访问者的浏览器；提示词库由浏览器直连拉取，不需要挂载数据目录。
+
+## AI 服务地址
+
+纯 Web 的渠道服务地址只读。容器启动时通过 `AI_BASE_URL` 指定，默认使用 `https://api.smartxai.cn`。未注入运行期地址的静态部署可在构建时设置 `VITE_AI_BASE_URL`。切换地址后需重新填写对应服务的 API Key。
+
+```yaml
+environment:
+  AI_BASE_URL: https://api.smartxai.cn
+```
 
 ## 统计分析（可选）
 
